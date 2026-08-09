@@ -1,0 +1,110 @@
+# =========================================================================
+# QEYD: Statik React/Vue frontend ucun BU YOL OPTIMAL DEYIL.
+# S3 + CloudFront daha ucuz, daha suretli ve saxlanmasi daha asandir.
+# Bu manifest yalniz iki halda menalidir:
+#   1) Kubernetes-i oyrenirsen ve her seyi bir yerde gormek istiyirsen
+#   2) Frontend SSR-dir (Next.js/Nuxt) -> onda bu artiq real backend-dir
+# Read me faylinin "Frontend harada?" bolmesine bax.
+# =========================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: app
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      root /usr/share/nginx/html;
+      index index.html;
+
+      # SPA routing: her hansi yol index.html-e dussun
+      location / {
+        try_files $uri $uri/ /index.html;
+      }
+
+      location /healthz {
+        access_log off;
+        return 200 "ok\n";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: nginx
+          # Real ECR URL-i kustomization.yaml-dakı `images:` bloku qoyur.
+          # Tetbiq etmek ucun: kubectl apply -k .
+          image: test-frontend
+          ports:
+            - containerPort: 8080
+
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d
+
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 20
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+
+          securityContext:
+            runAsNonRoot: true
+            # nginxinc/nginx-unprivileged (bax: Dockerfile).
+            # Adi `nginx` image-i ile bu MANIFEST ISLEMIR: o, master
+            # prosesi root altinda qaldirir ve 80 portuna bind edir.
+            runAsUser: 101
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+
+      volumes:
+        - name: nginx-config
+          configMap:
+            name: nginx-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: app
+  annotations:
+    # ALB target group health check-i. Default "/" de isləyərdi, amma
+    # /healthz nginx-de access_log-suz sabit 200 qaytarir - index.html
+    # deyisse ve ya cache problemi olsa health check-e tesir etmir.
+    # Ingress-de yox, Service-de olmalidir: backend ucun yol ferqlidir.
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 8080

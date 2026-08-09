@@ -1,0 +1,24 @@
+# Build context-i kicik saxla. node_modules host-dan getse `npm ci`
+# nativ modullari sehv platformaya gore gorur ve image xeyli boyuyur.
+node_modules/
+dist/
+dist-ssr/
+build/
+
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+
+Dockerfile
+.dockerignore
+README.md
+03-frontend.yaml
+
+*.log
+logs/
+npm-debug.log*
+.DS_Store
+.env
+*.local
