@@ -16,3 +16,9 @@ pnpm-debug.log*
 .vscode/
 *.iml
 .DS_Store
+
+### Kubernetes ###
+# ECR URL-i hesab ID-si ile birlikde saxlayir - real deyer commit olunmur.
+# Yalniz .example commit olunur (deploy-eks/.gitignore ile eyni qayda).
+kustomization.yaml
+!kustomization.yaml.example

@@ -1,0 +1,29 @@
+# ============================================================
+# BU FAYL SABLONDUR. Birbasa istifade OLUNMUR.
+#
+# Isleyen `kustomization.yaml`-i bir emrle yarat (ECR URL-i de eyni anda yazilir):
+#
+#   cd ../deploy-eks && ECR=$(terraform output -raw ecr_frontend_url) && cd ../test-frontend
+#   sed "s|newName: .*|newName: $ECR|" kustomization.yaml.example > kustomization.yaml
+#   kubectl apply -k .
+#
+# PowerShell:
+#   $ECR = terraform output -raw ecr_frontend_url    # deploy-eks qovlugunda
+#   (Get-Content kustomization.yaml.example) -replace 'newName: .*', "newName: $ECR" |
+#       Set-Content kustomization.yaml -Encoding utf8
+#
+# Niye .example oldugu ../test-backend/kustomization.yaml.example-de izah olunub.
+# ============================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: app
+
+resources:
+  - 03-frontend.yaml
+
+images:
+  - name: test-frontend # 03-frontend.yaml-daki placeholder
+    # Asagidaki setir yuxaridaki sed emri ile evez olunur.
+    newName: <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/my-springboot-eks/frontend
+    newTag: v1.0.0
